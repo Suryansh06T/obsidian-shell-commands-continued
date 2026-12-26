@@ -15,11 +15,34 @@ Different types of changes:
 Mind the order!
 -->
 
-## [Unreleased]
-Features that are currently in development and not released yet. This does not include features that require longer planning, for which please see the [Roadmap](https://publish.obsidian.md/shellcommands/Roadmap) and [Ideas](https://github.com/Taitava/obsidian-shellcommands/discussions/categories/ideas) sections.
+## [1.0.0] - 2026-12-26
 
-### To be Changed
- - [Updated copyright year to 2025 (#199)](https://github.com/Taitava/obsidian-shellcommands/issues/199).
+First maintained-fork release by [Suryansh06T](https://github.com/Suryansh06T). Existing settings data is compatible with 0.23.0. The deprecated `commands` settings field support (from versions < 0.1.1) has been removed as planned for 1.0.0.
+
+### Added
+ - `{{pdf_page_number}}` variable for the current page of an active PDF file (#464, PR #465 by Zevan770).
+ - `/bin/sh` is now an explicit built-in shell on Linux and macOS, and `/bin/sh` identifiers no longer get matched to Bash (#440, PR #432 by husjon).
+ - Default variable values can be read from Obsidian's Keychain (SecretStorage, Obsidian 1.11.4+) using the new "Execute with value from Keychain" option. Secrets are replaced with a placeholder in previews and command palette labels (#468).
+ - Output handling now supports removing ANSI escape codes from output while keeping plain text, in addition to converting to formatted HTML or keeping raw codes (#389).
+ - Variable autocomplete now shows parameter placeholders and parameter descriptions/types (#435), and missing required variable arguments produce a clear error message with usage information instead of being silently ignored (#436).
+ - Editor variables and output channels now support other editable text file views (TextFileView subclasses, including views exposing a raw CodeMirror editor) in addition to Markdown notes (#309).
+ - Shell selection dropdowns now show executable paths for built-in shells and the actual system default path (#359).
+ - Added documentation for executing shell commands from links in notes, Dataview, and Templater (#449).
+
+### Changed
+ - Build system migrated from Rollup to esbuild, with external Obsidian/Electron/CodeMirror packages and a separate `typecheck` script (#197).
+ - Split `Common.ts` into `src/common/commonIndependent.ts`, `commonPlatform.ts`, `commonFileSystem.ts`, `commonObsidian.ts`, and `commonOthers.ts`; `Common.ts` remains as a re-export barrel for backwards compatibility (#401).
+ - Shell commands now use the Model/Instance system: added `ShellCommandModel` and made `TShellCommand` an `Instance`, while preserving the existing `TShellCommand` API (#361).
+ - Added `npm test` bundle/load smoke tests and common utility tests.
+ - Settings version bumped to 1.0.0.
+
+### Fixed
+ - Settings tabs blank/missing on Obsidian 1.13+ and 1.16+, including when Settings opens in a separate window. Tab panes are resolved from the plugin's own tab container map instead of global `document.getElementById()`, and search/appearance lookups are scoped to the owning document (#483, #467).
+ - "Ask after execution" output modal never opened on Obsidian 1.14+ because Obsidian's own `Modal.isOpen` property shadowed `SC_Modal.isOpen()`; renamed to `isModalOpen()` (#491, PR by scil).
+ - `write EPIPE` uncaught exceptions when a shell command closes stdin before all stdin content is written; EPIPE is now handled gracefully (#434).
+ - Windows CMD: multiline commands now execute all lines by running them through a temporary `.cmd` batch file and cleaning it up after exit (#306).
+ - Modal Enter-key approval and appearance-setting lookup now work in pop-out windows by using the modal/settings owner document.
+ - Fixed remaining lint errors and removed obsolete Rollup dependencies/configuration.
 
 ## [0.23.0] - 2024-11-09
 

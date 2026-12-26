@@ -38,11 +38,13 @@ export type OutputHandlingMode = "buffered" | "realtime";
 export interface OutputHandlerConfiguration {
     handler: OutputHandlerCode,
     convert_ansi_code: boolean,
+    /** If true, remove ANSI escape codes from output instead of converting them to HTML or keeping them. */
+    remove_ansi_code?: boolean,
 }
 
 /**
  * Booleans telling whether particular configuration properties are utilized by a OutputChannel.
  */
 export type OutputHandlerApplicableConfiguration = {
-    [key in keyof Omit<OutputHandlerConfiguration, "handler">]: boolean;
+    [key in keyof Omit<OutputHandlerConfiguration, "handler">]?: boolean;
 };

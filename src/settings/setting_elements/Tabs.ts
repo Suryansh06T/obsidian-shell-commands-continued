@@ -122,7 +122,11 @@ export function createTabs(container_element: HTMLElement, tabs: Tabs, activateT
                 throw new Error("Tab button has no 'activateTab' HTML attribute! Murr!");
             }
             const activate_tab_id = activateTabAttribute.value;
-            const tab_content: HTMLElement | null = document.getElementById(activate_tab_id);
+            // Resolve the pane from this tab system instead of using document.getElementById().
+            // Obsidian can render settings tabs inside a detached container or a separate window,
+            // where a global document lookup returns null and leaves every tab hidden.
+            const tab_id = activate_tab_id.replace(/^SC-tab-/, "");
+            const tab_content: HTMLElement | null = tab_content_containers[tab_id] ?? container_element.querySelector("#" + activate_tab_id);
             if (null === tab_content) {
                 throw new Error("No tab content was found with activate_tab_id '"+activate_tab_id+"'! Hmph!");
             }
@@ -160,8 +164,9 @@ export function createTabs(container_element: HTMLElement, tabs: Tabs, activateT
         }
     }
 
-    // Open a tab.
-    tab_buttons[activateTabId].click();
+    // Open a tab. If the requested tab is not available, fall back to the first tab.
+    const initial_tab_id = tab_buttons[activateTabId] ? activateTabId : Object.keys(tab_buttons)[0];
+    tab_buttons[initial_tab_id]?.click();
 
     // Return the TabStructure
     return tab_structure;

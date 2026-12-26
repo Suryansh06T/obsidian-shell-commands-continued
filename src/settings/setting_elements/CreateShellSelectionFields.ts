@@ -23,8 +23,9 @@ import {
     PlatformId,
     PlatformNames,
 } from "../SC_MainSettings";
-import {extractFileName, getOperatingSystem} from "../../Common";
+import {getOperatingSystem} from "../../Common";
 import {
+    getShellDisplayName,
     getShellsForPlatform,
     getUsersDefaultShellIdentifier,
 } from "../../shells/ShellFunctions";
@@ -49,18 +50,18 @@ export function createShellSelectionFields(
         const platform_name = PlatformNames[platform_id];
         let options: Record<string, string>;
         if (is_global_settings) {
-            const currentSystemDefault = (getOperatingSystem() === platform_id) ? " (" + extractFileName(getUsersDefaultShellIdentifier()) + ")" : "";
+            const currentSystemDefault = (getOperatingSystem() === platform_id) ? " (" + getUsersDefaultShellIdentifier() + ")" : "";
             options = {"default": "Use system default" + currentSystemDefault};
         } else {
             const defaultShell: Shell | null = plugin.getDefaultShellForPlatform(platform_id);
             options = {
-                "default": "Use default (" + (defaultShell?.getName() ?? "system default") + ")",
+                "default": "Use default (" + (defaultShell ? getShellDisplayName(defaultShell) : "system default") + ")",
             };
         }
 
-        // Get human-readable shell names
+        // Get human-readable shell names, including executable paths for built-in shells.
         for (const shell of getShellsForPlatform(platform_id)) {
-            options[shell.getIdentifier()] = shell.getName();
+            options[shell.getIdentifier()] = getShellDisplayName(shell);
         }
         const setting: Setting = shellSelectionSettings[platform_id];
         setting

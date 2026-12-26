@@ -43,14 +43,12 @@ import {ICON_MIGRATIONS} from "./Icons";
 export async function RunMigrations(plugin: SC_Plugin) {
     const should_save = [ // If at least one of the values is true, saving will be triggered.
         EnsureMainFieldsExist(plugin), // Do this early.
-        MigrateCommandsToShellCommands(plugin),
         MigrateShellCommandsObjectToArray(plugin),
         MigrateShellCommandToPlatforms(plugin),
         MigrateShellCommandOutputChannels(plugin),
         EnsureShellCommandsHaveAllFields(plugin),
         EnsureCustomVariablesHaveAllFields(plugin),
         EnsurePromptFieldsHaveAllFields(plugin),
-        DeleteEmptyCommandsField(plugin),
         MigrateDebouncingModes(plugin), // Temporary.
         MigrateOldIconNames(plugin),
     ];
@@ -148,52 +146,6 @@ function MigrateShellCommandsObjectToArray(plugin: SC_Plugin) {
     }
 }
 
-/**
- * Can be removed in 1.0.0.
- *
- * @param plugin
- * @constructor
- */
-function MigrateCommandsToShellCommands(plugin: SC_Plugin) {
-    if (undefined === plugin.settings.commands) {
-        return false;
-    }
-    const count_shell_commands = plugin.settings.commands.length;
-    let save = false;
-    if (0 < count_shell_commands) {
-        let count_empty_commands = 0; // A counter for empty or null commands
-        debugLog("settings.commands is not empty, will migrate " + count_shell_commands + " commands to settings.shell_commands.");
-        for (const shell_command_id in plugin.settings.commands) {
-            const shell_command = plugin.settings.commands[shell_command_id];
-            // Ensure that the command is not empty. Just in case.
-            if (null === shell_command || 0 === shell_command.length) {
-                // The command is empty
-                debugLog("Migration failure for shell command #" + shell_command_id + ": The original shell command string is empty, so it cannot be migrated.");
-                count_empty_commands++;
-            }
-            else if (undefined !== plugin.getShellCommandConfigurationIndex(shell_command_id)) {
-                // A command with the same id already exists
-                debugLog("Migration failure for shell command #" + shell_command_id + ": A shell command with same ID already exists in settings.shell_commands.");
-            } else {
-                // All OK, migrate.
-                plugin.settings.shell_commands.push(newShellCommandConfiguration(shell_command_id, shell_command)); // Creates a shell command with default values and defines the command for it.
-                delete plugin.settings.commands[shell_command_id]; // Leaves a null in place, but we can deal with it by deleting the whole array if it gets empty.
-                count_empty_commands++; // Account the null generated on the previous line.
-                save = true;
-                debugLog("Migrated shell command #" + shell_command_id + ": " + shell_command);
-            }
-        }
-        if (count_empty_commands === count_shell_commands) {
-            // The whole commands array now contains only empty/null commands.
-            // Delete it.
-            delete plugin.settings.commands;
-        }
-    } else {
-        debugLog("settings.commands is empty, so no need to migrate commands. Good thing! :)");
-    }
-    return save;
-}
-
 function MigrateShellCommandOutputChannels(plugin: SC_Plugin): boolean {
     let save = false;
     const shellCommandConfigurations = plugin.settings.shell_commands;
@@ -219,7 +171,7 @@ function MigrateShellCommandOutputChannels(plugin: SC_Plugin): boolean {
 }
 
 /**
- * This is a general migrator that adds new, missing properties to ShellCommandConfiguration objects. This is not tied to any specific version update, unlike MigrateCommandsToShellCommands().
+ * This is a general migrator that adds new, missing properties to ShellCommandConfiguration objects. This is not tied to any specific version update.
  *
  * @param plugin
  * @constructor
@@ -297,7 +249,7 @@ function EnsurePromptFieldsHaveAllFields(plugin: SC_Plugin) {
 }
 
 /**
- * This is a general migrator that adds new, missing properties to the main settings object. This is not tied to any specific version update, unlike MigrateCommandsToShellCommands().
+ * This is a general migrator that adds new, missing properties to the main settings object. This is not tied to any specific version update.
  *
  * @param plugin
  * @constructor
@@ -349,23 +301,6 @@ function MigrateShellCommandToPlatforms(plugin: SC_Plugin) {
             } else {
                 debugLog("Migration failure for shell command #" + shell_command_configuration.id + ": platforms exists already.");
             }
-        }
-    }
-    return save;
-}
-
-/**
- * Can be removed in 1.0.0.
- *
- * @param plugin
- * @constructor
- */
-function DeleteEmptyCommandsField(plugin: SC_Plugin) {
-    let save = false;
-    if (undefined !== plugin.settings.commands) {
-        if (plugin.settings.commands.length === 0) {
-            delete plugin.settings.commands;
-            save = true;
         }
     }
     return save;

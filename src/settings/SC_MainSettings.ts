@@ -115,10 +115,6 @@ export interface SC_MainSettings {
 
     // Output wrappers
     output_wrappers: OutputWrapperConfiguration[];
-
-    // Legacy:
-    /** @deprecated Use shell_commands object instead of this array. From now on, this array can be used only for migrating old configuration to shell_commands.*/
-    commands?: string[];
 }
 
 export function getDefaultSettings(is_new_installation: boolean): SC_MainSettings {

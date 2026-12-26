@@ -40,9 +40,11 @@ export abstract class SC_Modal extends Modal {
         if (this.plugin.settings.approve_modals_by_pressing_enter_key) {
             this.scope.register([], "enter", (event: KeyboardEvent) => {
                 // Check that no textarea is focused and no autocomplete menu is open.
+                // Use the modal's own document so this also works in pop-out windows.
+                const modalDocument = this.modalEl.ownerDocument;
                 if (
-                    0 === document.querySelectorAll("textarea:focus").length &&
-                    0 === document.querySelectorAll("div.SC-autocomplete").length
+                    0 === modalDocument.querySelectorAll("textarea:focus").length &&
+                    0 === modalDocument.querySelectorAll("div.SC-autocomplete").length
                 ) {
                     // No textareas with focus and no open autocomplete menus were found.
                     this.approve();
@@ -53,7 +55,11 @@ export abstract class SC_Modal extends Modal {
         }
     }
 
-    public isOpen() {
+    /**
+     * Not named isOpen(): since Obsidian 1.14, Modal instances have an own `isOpen` property that shadows a method of
+     * that name, so calling it would throw "isOpen is not a function".
+     */
+    public isModalOpen() {
         return this._isOpen;
     }
 

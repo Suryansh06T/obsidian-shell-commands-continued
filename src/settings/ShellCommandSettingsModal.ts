@@ -442,7 +442,7 @@ export class ShellCommandSettingsModal extends SC_Modal {
         this.newOutputWrapperSetting(container_element, "Output wrapper for stderr", "stderr");
         
         // ANSI code conversion.
-        this.newAnsiCodeConversionSetting(container_element, sanitizeHTMLToDom("Shell programs may output <a href=\"https://en.wikipedia.org/wiki/ANSI_escape_code\">ANSI code</a> to apply <span style=\"color: magenta\">colors</span>, <strong>font</strong> <em>styles</em> and other formatting (e.g. links) to the outputted text. If turned on, possible ANSI code occurrences are converted to HTML elements using <a href=\"https://github.com/drudru/ansi_up\">ansi_up.js</a> library (bundled in this plugin). Otherwise, possible ANSI code is displayed as-is, which may look ugly."));
+        this.newAnsiCodeConversionSetting(container_element, sanitizeHTMLToDom("Shell programs may output <a href=\"https://en.wikipedia.org/wiki/ANSI_escape_code\">ANSI code</a> to apply <span style=\"color: magenta\">colors</span>, <strong>font</strong> <em>styles</em> and other formatting (e.g. links) to the outputted text. <em>Convert to formatted text</em> converts ANSI code to HTML elements using the <a href=\"https://github.com/drudru/ansi_up\">ansi_up.js</a> library (bundled in this plugin). <em>Remove ANSI code</em> strips the escape sequences and keeps only plain text. <em>Keep as-is</em> displays the raw ANSI code, which may look ugly."));
 
         // Output handling mode
         new Setting(container_element)
@@ -921,19 +921,26 @@ export class ShellCommandSettingsModal extends SC_Modal {
     
     private newAnsiCodeConversionSetting(containerElement: HTMLElement, description: string | DocumentFragment) {
         const ansiCodeSetting = new Setting(containerElement)
-            .setName("Detect colors, font styles etc. in output (ANSI code)")
+            .setName("Handle ANSI code in output (colors, font styles, links)")
             .setDesc(description)
         ;
     
         const addAnsiCodeFieldForOutputStream = (outputStreamName: OutputStream) => {
+            const handlerConfiguration = this.t_shell_command.getConfiguration().output_handlers[outputStreamName];
             ansiCodeSetting.addDropdown(dropdownComponent => dropdownComponent
                 .addOptions({
-                    enable: outputStreamName + ": Enable",
-                    disable: outputStreamName + ": Disable",
+                    enable: outputStreamName + ": Convert to formatted text",
+                    disable: outputStreamName + ": Keep as-is",
+                    remove: outputStreamName + ": Remove ANSI code",
                 })
-                .setValue(this.t_shell_command.getConfiguration().output_handlers[outputStreamName].convert_ansi_code ? "enable" : "disable")
-                .onChange(async (enableString: string) => {
-                    this.t_shell_command.getConfiguration().output_handlers[outputStreamName].convert_ansi_code = (enableString === "enable");
+                .setValue(
+                    handlerConfiguration.remove_ansi_code
+                        ? "remove"
+                        : (handlerConfiguration.convert_ansi_code ? "enable" : "disable")
+                )
+                .onChange(async (mode: string) => {
+                    handlerConfiguration.remove_ansi_code = (mode === "remove");
+                    handlerConfiguration.convert_ansi_code = (mode === "enable");
                     await this.plugin.saveSettings();
                 }),
             );

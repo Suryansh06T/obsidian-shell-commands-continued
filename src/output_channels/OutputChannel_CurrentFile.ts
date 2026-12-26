@@ -56,8 +56,8 @@ export abstract class OutputChannel_CurrentFile extends OutputChannel {
             // For some reason it's not possible to get an editor, but it's not a big problem.
             debugLog("OutputChannel_CurrentFile: Could not get a view instance.");
         } else {
-            // We do have a view
-            if ("source" !== view.getMode()) {
+            // We do have a view. Only markdown views expose a source/preview mode; other text views are always editable.
+            if (typeof view.getMode === "function" && "source" !== view.getMode()) {
                 // Warn that the output might go to an unexpected place in the note file.
                 this.plugin.newNotification("Note that your active note is not in 'Edit' mode! The output comes visible when you switch to 'Edit' mode again!");
             }

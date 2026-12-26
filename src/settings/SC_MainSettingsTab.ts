@@ -257,9 +257,9 @@ export class SC_MainSettingsTab extends PluginSettingTab {
                         }
 
                         // Show or hide the shell command.
-                        const shell_command_element = document.querySelector("div.SC-id-" + shell_command_id);
+                        const shell_command_element = this.containerEl.querySelector("div.SC-id-" + shell_command_id);
                         if (!shell_command_element) {
-                            throw new Error("Shell command setting element does not exist with selector div.SC-id-" + shell_command_id);
+                            continue;
                         }
                         if (matched) {
                             shell_command_element.removeClass("SC-hide");
@@ -703,7 +703,7 @@ export class SC_MainSettingsTab extends PluginSettingTab {
                     if (appearanceTabOpened) {
                         // Try to look for the monospace font setting. This is a bit quirky and might not work if Obsidian changes the setting's name (or if user has other display language than English).
                         let settingFound = false;
-                        document.querySelectorAll("div.setting-item-name").forEach((divSettingItemName: HTMLElement) => {
+                        this.containerEl.ownerDocument.querySelectorAll("div.setting-item-name").forEach((divSettingItemName: HTMLElement) => {
                             if (divSettingItemName.innerHTML.match(/^\s*Monospace font\s*$/i) && !settingFound) { // !settingFound: Don't search anymore if an element was already scrolled into view.
                                 // Found the monospace font setting.
                                 // Ensure it's in the view and make it bold.

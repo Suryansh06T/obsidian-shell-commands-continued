@@ -25,7 +25,9 @@ import {
     VariableDefaultValueType,
     VariableDefaultValueTypeWithInherit,
 } from "../../variables/Variable";
+import * as obsidian from "obsidian";
 import {
+    App,
     Setting,
     TextAreaComponent,
 } from "obsidian";
@@ -141,31 +143,58 @@ export function createVariableDefaultValueField(
     };
 
     let textareaComponent: TextAreaComponent;
+    let secretComponentContainer: HTMLElement | null = null;
 
-    // A function for updating textareaComponent visibility.
+    // Keychain (SecretStorage) support was added in Obsidian 1.11.4. Detect it at runtime so older Obsidian versions still work.
+    const secretStorage = (plugin.app as unknown as {
+        secretStorage?: {getSecret?: (secret_id: string) => unknown, peekSecret?: (secret_id: string) => unknown, listSecrets?: () => string[]},
+    }).secretStorage;
+    const SecretComponentClass = (obsidian as unknown as {
+        SecretComponent?: new (app: App, containerEl: HTMLElement) => {
+            setValue: (value: string) => void;
+            onChange: (callback: (value: string) => void) => void;
+        },
+    }).SecretComponent;
+    const keychainAvailable = typeof secretStorage?.getSecret === "function" && typeof SecretComponentClass === "function";
+
+    // A function for updating textarea and Keychain component visibility.
     const updateTextareaComponentVisibility = (type: string) => {
         if ("value" === type) {
             textareaComponent.inputEl.removeClass("SC-hide");
         } else {
             textareaComponent.inputEl.addClass("SC-hide");
         }
+        if (secretComponentContainer) {
+            if ("from-keyring" === type) {
+                secretComponentContainer.removeClass("SC-hide");
+            } else {
+                secretComponentContainer.addClass("SC-hide");
+            }
+        }
     };
 
     // Define a set of options for default value type
-    const defaultValueTypeOptions = {
+    const defaultValueTypeOptions: Record<string, string> = {
         "inherit": "", // Will be updated or deleted below.
         "show-errors": "Cancel execution and show errors",
         "cancel-silently": "Cancel execution silently",
         "value": "Execute with value:",
     };
+    if (keychainAvailable) {
+        defaultValueTypeOptions["from-keyring"] = "Execute with value from Keychain:";
+    }
     switch (targetType) {
         case "tShellCommand": {
             // Shell commands can have the "inherit" type.
             const globalDefaultValueConfiguration: GlobalVariableDefaultValueConfiguration | null = variable.getGlobalDefaultValueConfiguration();
             const globalDefaultValueType: VariableDefaultValueType = globalDefaultValueConfiguration ? globalDefaultValueConfiguration.type : "show-errors";
-            defaultValueTypeOptions.inherit = "Inherit: " + defaultValueTypeOptions[globalDefaultValueType];
-            if ("value" === globalDefaultValueType) {
-                defaultValueTypeOptions.inherit += " " + globalDefaultValueConfiguration?.value;
+            if ("from-keyring" === globalDefaultValueType) {
+                defaultValueTypeOptions.inherit = "Inherit: From Keychain";
+            } else {
+                defaultValueTypeOptions.inherit = "Inherit: " + (defaultValueTypeOptions[globalDefaultValueType] ?? globalDefaultValueType);
+                if ("value" === globalDefaultValueType) {
+                    defaultValueTypeOptions.inherit += " " + globalDefaultValueConfiguration?.value;
+                }
             }
             break;
         }
@@ -186,18 +215,31 @@ export function createVariableDefaultValueField(
         .addDropdown(dropdown => dropdown
             .addOptions(defaultValueTypeOptions)
             .setValue(
-                defaultValueConfiguration
-                ? defaultValueConfiguration.type
-                : "tShellCommand" === targetType
-                    ? "inherit"     // If configuring a TShellCommand, then default config type should be "inherit".
-                    : "show-errors" // If configuring a Variable, then default config type should be "show-errors", because "inherit" is not available.
+                (() => {
+                    const configuredType = defaultValueConfiguration
+                        ? defaultValueConfiguration.type
+                        : "tShellCommand" === targetType
+                            ? "inherit"     // If configuring a TShellCommand, then default config type should be "inherit".
+                            : "show-errors" // If configuring a Variable, then default config type should be "show-errors", because "inherit" is not available.
+                    ;
+                    if ("from-keyring" === configuredType && !keychainAvailable) {
+                        return "tShellCommand" === targetType ? "inherit" : "show-errors";
+                    }
+                    return configuredType;
+                })()
             )
             .onChange(async (newType: VariableDefaultValueTypeWithInherit) => {
                 if (!defaultValueConfiguration) {
                     defaultValueConfiguration = createDefaultValueConfiguration();
                 }
 
-                // Set the new type
+                // Set the new type and clear a value that belongs to the previous type.
+                const previousType = defaultValueConfiguration.type;
+                if (newType === "from-keyring" && previousType !== "from-keyring") {
+                    defaultValueConfiguration.value = "";
+                } else if (newType === "value" && previousType === "from-keyring") {
+                    defaultValueConfiguration.value = "";
+                }
                 defaultValueConfiguration.type = newType;
                 if (targetType === "tShellCommand") {
                     // Shell commands:
@@ -231,6 +273,8 @@ export function createVariableDefaultValueField(
                 // If "Execute with value" was selected, focus on the textarea.
                 if (newType === "value") {
                     defaultValueTextareaComponent?.inputEl.focus();
+                } else if (newType === "from-keyring") {
+                    secretComponentContainer?.find("button")?.focus();
                 }
                 
                 // Extra "on change" hook.
@@ -263,12 +307,30 @@ export function createVariableDefaultValueField(
             }),
         )
     ;
+    // Add a Keychain secret picker for the "from-keyring" default value type.
+    if (keychainAvailable && SecretComponentClass) {
+        const controlEl = defaultValueSetting.controlEl;
+        secretComponentContainer = controlEl.createDiv({cls: "SC-secret-component-container"});
+        const secretComponent = new SecretComponentClass(plugin.app, secretComponentContainer);
+        const currentSecretId = defaultValueConfiguration?.type === "from-keyring" ? defaultValueConfiguration.value : "";
+        secretComponent.setValue(currentSecretId);
+        secretComponent.onChange(async (secret_id: string) => {
+            if (!defaultValueConfiguration) {
+                defaultValueConfiguration = createDefaultValueConfiguration();
+            }
+            defaultValueConfiguration.type = "from-keyring";
+            defaultValueConfiguration.value = secret_id;
+            await plugin.saveSettings();
+            onChange?.();
+        });
+    }
+
     updateTextareaComponentVisibility(
         defaultValueConfiguration
-            ? defaultValueConfiguration.type
+            ? ("from-keyring" === defaultValueConfiguration.type && !keychainAvailable ? "show-errors" : defaultValueConfiguration.type)
             : targetType === "tShellCommand"
                 ? "show-errors" // It does not really matter if passing "show-errors" ....
-                : "inherit",    // ... or "inherit", both will have the same effect (= hide a textarea), but this is more future-proof.
+                : "inherit",    // ... or "inherit", both will have the same effect (= hide a textarea and secret picker).
     );
 
     return defaultValueSetting;

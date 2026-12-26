@@ -350,18 +350,35 @@ export abstract class OutputChannel {
      * @protected
      */
     private convertAnsiCodeToHtmlIfEnabled(outputContent: string, outputStreamName: OutputStream): string {
+        const outputHandlerConfigurations: OutputHandlerConfigurations = this.t_shell_command.getOutputHandlers();
+        const configuration = outputHandlerConfigurations[outputStreamName];
+        if (configuration.remove_ansi_code) {
+            // Remove ANSI escape sequences while keeping the plain text content.
+            return OutputChannel.removeAnsiCode(outputContent);
+        }
         if (!this.static().applicableConfiguration.convert_ansi_code) {
             // A subclass has disabled the conversion.
             return outputContent;
         }
-        const outputHandlerConfigurations: OutputHandlerConfigurations = this.t_shell_command.getOutputHandlers();
-        if (outputHandlerConfigurations[outputStreamName].convert_ansi_code) {
+        if (configuration.convert_ansi_code) {
             // Converting is allowed.
             return this.ansiToHtmlConverter.ansi_to_html(outputContent as string);
         } else {
             // user configuration has disabled the conversion.
             return outputContent;
         }
+    }
+
+    /**
+     * Strips ANSI escape codes (CSI, OSC and single ESC sequences) from text. This uses the same grammar that
+     * common terminal emulators/ansi-regex libraries accept, so colored output becomes readable plain text.
+     */
+    public static removeAnsiCode(text: string): string {
+        // Based on the widely used ansi-regex pattern (MIT license).
+        // Covers CSI sequences, OSC sequences terminated by BEL or ST, and simple two-character ESC sequences.
+        // eslint-disable-next-line no-control-regex
+        const ansiPattern = /[\u001B\u009B][[\]()#;?]*(?:(?:(?:[a-zA-Z\d]*(?:;[-a-zA-Z\d/#&.:=?%@~_]+)*)?\u0007)|(?:(?:\d{1,4}(?:[;:]\d{0,4})*)?[\dA-PR-TZcf-nq-uy=><~]))/g;
+        return text.replace(ansiPattern, "");
     }
 
     public static() {
@@ -372,6 +389,7 @@ export abstract class OutputChannel {
         return {
             handler: outputChannelCode,
             convert_ansi_code: true,
+            remove_ansi_code: false,
         };
     }
     

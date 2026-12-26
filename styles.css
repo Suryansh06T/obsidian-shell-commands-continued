@@ -384,3 +384,7 @@ a.SC-icon-terminate-process svg {
 div.SC-modal-output a.SC-icon-terminate-process { /* For terminator icons in OutputChannel_Modal. */
     margin-right: 5px; /* Add space between the icon and "Executing..." text.*/
 }
+/* Keychain (SecretStorage) component in variable default value settings */
+div.SC-secret-component-container {
+    margin-left: 8px;
+}

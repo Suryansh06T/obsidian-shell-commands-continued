@@ -144,7 +144,7 @@ export abstract class Shell {
      */
     public async spawnChildProcess(shellCommandContent: string, workingDirectory: string, tShellCommand: TShellCommand | null, scEvent: SC_Event | null): Promise<ChildProcess | null> {
         // Allow subclasses to alter shellCommandContent and define other options.
-        const spawnAugmentation = {
+        const spawnAugmentation: SpawnAugmentation = {
             shellCommandContent: shellCommandContent,
             spawnOptions: {},
             spawnArguments: [],
@@ -174,11 +174,13 @@ export abstract class Shell {
             spawnAugmentation.spawnArguments,
             ") ...",
         );
-        return spawn(
+        const childProcess = spawn(
             spawnAugmentation.shellCommandContent,
             spawnAugmentation.spawnArguments,
             combinedSpawnOptions,
         );
+        spawnAugmentation.afterSpawn?.(childProcess);
+        return childProcess;
     }
 
     /**
@@ -238,4 +240,6 @@ export interface SpawnAugmentation {
     spawnOptions: ReducedSpawnOptions,
     spawnArguments: ReadonlyArray<string>,
     shellCommandContent: string,
+    /** Optional callback invoked after the child process has been spawned, e.g. to register cleanup handlers. */
+    afterSpawn?: (childProcess: ChildProcess) => void,
 }

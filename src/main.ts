@@ -46,7 +46,6 @@ import {
 } from "./Common";
 import {RunMigrations} from "./Migrations";
 import {
-    newShellCommandConfiguration,
     ShellCommandConfiguration,
 } from "./settings/ShellCommandConfiguration";
 import {
@@ -89,6 +88,7 @@ import {
     CustomShellInstanceMap,
     CustomShellModel,
 } from "./models/custom_shell/CustomShellModel";
+import {ShellCommandModel} from "./models/shell_command/ShellCommandModel";
 import {Extension} from "@codemirror/state";
 
 export default class SC_Plugin extends Plugin {
@@ -98,7 +98,7 @@ export default class SC_Plugin extends Plugin {
      *
      * This is NOT the plugin's version (although they are often coupled the same)! The plugin's version is defined in manifest.json.
 	 */
-	public static SettingsVersion: SettingsVersionString = "0.23.0";
+	public static SettingsVersion: SettingsVersionString = "1.0.0";
 
 	public settings: SC_MainSettings; // TODO: Rename to 'configuration'.
 	public obsidian_commands: ObsidianCommandsContainer = {};
@@ -217,11 +217,11 @@ export default class SC_Plugin extends Plugin {
 	}
 
 	private loadTShellCommands() {
-		this.t_shell_commands = {}; // TODO: Consider changing this to either an array or a Map.
-		const shell_command_configurations = this.getShellCommandConfigurations();
-
-		for (const shell_command_configuration of shell_command_configurations) {
-			this.t_shell_commands[shell_command_configuration.id] = new TShellCommand(this, shell_command_configuration);
+		const shellCommandModel = getModel<ShellCommandModel>(ShellCommandModel.name);
+		const loadedCommands = shellCommandModel.loadInstances(this.settings);
+		this.t_shell_commands = {};
+		for (const [shellCommandId, tShellCommand] of loadedCommands) {
+			this.t_shell_commands[shellCommandId] = tShellCommand;
 		}
 	}
 
@@ -324,10 +324,9 @@ export default class SC_Plugin extends Plugin {
 	 * configuration to disk. To save the addition, call saveSettings().
 	 */
 	public newTShellCommand() {
-		const shell_command_id = getIDGenerator().generateID();
-		const shell_command_configuration = newShellCommandConfiguration(shell_command_id);
-        this.settings.shell_commands.push(shell_command_configuration);
-		const t_shell_command: TShellCommand = new TShellCommand(this, shell_command_configuration);
+		const shellCommandModel = getModel<ShellCommandModel>(ShellCommandModel.name);
+		const t_shell_command: TShellCommand = shellCommandModel.newInstance(this.settings);
+		const shell_command_id = t_shell_command.getId();
 		this.t_shell_commands[shell_command_id] = t_shell_command;
 		if (t_shell_command.canAddToCommandPalette()) { // This is probably always true, because the default configuration enables adding to the command palette, but check just in case.
 			t_shell_command.registerToCommandPalette();

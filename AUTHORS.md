@@ -1,5 +1,19 @@
 # Authors
 
+## Suryansh Thakur (Suryansh06T)
+ - Maintainer of the maintained fork (v1.0.0+)
+ - Obsidian 1.13+/1.16 compatibility fixes, issue triage and release maintenance
+
+Contact:
+ - https://github.com/Suryansh06T
+
+## Community contributors to 1.0.0
+ - **scil**: reported and prototyped the Obsidian 1.14+ modal `isOpen` shadowing fix (#491).
+ - **husjon**: contributed `/bin/sh` shell support (#432 / #440).
+ - **Zevan770**: contributed the `{{pdf_page_number}}` variable (#465).
+ - **kalliopeargentina**: contributed the Keychain-backed default value concept (#468).
+ - **nikduvall, 33ndoto, kal40, david-shepard and others**: diagnosed and documented the Obsidian 1.13+ settings tab fix (#483 / #467).
+
 ## Jarkko Linnanvirta
  - Developer
  - Testing

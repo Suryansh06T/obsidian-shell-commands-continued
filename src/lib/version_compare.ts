@@ -34,9 +34,9 @@
  * @license This function is in the public domain. Do what you want with it, no strings attached.
  */
 export function versionCompare(v1: string, v2: string, options: {lexicographical?: boolean, zeroExtend?: boolean} = {}) {
-    let lexicographical = options && options.lexicographical,
-        zeroExtend = options && options.zeroExtend,
-        v1parts: any = v1.split('.'),
+    const lexicographical = options && options.lexicographical,
+        zeroExtend = options && options.zeroExtend;
+    let v1parts: any = v1.split('.'),
         v2parts: any = v2.split('.');
 
     function isValidPart(x: string) {

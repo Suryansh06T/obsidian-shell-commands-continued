@@ -36,16 +36,17 @@ import {
     ParsingResult,
 } from "./variables/parseVariables";
 import {
-    Cacheable,
     createPreaction,
     CustomVariable,
     getIDGenerator,
+    getModel,
     getPATHAugmentation,
     ParsingProcess,
     Preaction,
     PreactionConfiguration,
     ShellCommandExecutor,
 } from "./imports";
+import {Instance} from "./models/Instance";
 import {
     Variable,
     InheritableVariableDefaultValueConfiguration,
@@ -67,6 +68,7 @@ import {
     DebounceConfiguration,
     Debouncer,
 } from "./Debouncer";
+import type {ShellCommandModel} from "./models/shell_command/ShellCommandModel";
 
 export interface TShellCommandContainer {
     [key: string]: TShellCommand,
@@ -75,20 +77,23 @@ export interface TShellCommandContainer {
 /**
  * TODO: Rename this class. Replace the T prefix with something else. The T stands for Type (kind of like TFile from Obsidian), but this is not a type, this is a class. Maybe ShellCommandInstance? It's not the best name, but I can't come up with a better one now.
  */
-export class TShellCommand extends Cacheable {
+export class TShellCommand extends Instance {
 
     private plugin: SC_Plugin;
-    private configuration: ShellCommandConfiguration;
+    public declare readonly configuration: ShellCommandConfiguration;
     private obsidian_command: Command;
     private debouncer: Debouncer | null = null;
 
     constructor (plugin: SC_Plugin, configuration: ShellCommandConfiguration) {
-        super();
+        super(getModel<ShellCommandModel>("ShellCommandModel"), configuration, plugin.settings);
         this.plugin = plugin;
-        this.configuration = configuration;
 
         // Introduce the ID to an ID generator so that it won't accidentally generate the same ID again when creating new shell commands.
         getIDGenerator().addReservedID(configuration.id);
+    }
+
+    public getTitle(): string {
+        return this.getAliasOrShellCommand();
     }
 
     public getPlugin() {
@@ -558,22 +563,18 @@ export class TShellCommand extends Cacheable {
                     // Do not execute the command yet, but parse variables for preview, if enabled in the settings.
                     debugLog("Getting command palette preview for shell command #" + this.getId());
                     if (this.plugin.settings.preview_variables_in_command_palette) {
-                        // Preparse variables
-                        const parsing_process = this.createParsingProcess(null); // No SC_Event is available when executing shell commands via the command palette / hotkeys.
+                        // Parse a preview of the variables. Use preview mode so Keychain-backed secrets are not exposed in the
+                        // command palette. Do not cache this parsing process, because placeholders must never be used for execution.
+                        const parsing_process = this.createParsingProcess(null, true); // No SC_Event is available when executing shell commands via the command palette / hotkeys.
                         parsing_process.process().then((parsing_succeeded) => {
                             if (parsing_succeeded) {
-                                // Parsing succeeded
-                                
-                                // Rename Obsidian command
+                                // Parsing succeeded: rename Obsidian command with the preview text.
                                 this.renameObsidianCommand(TShellCommand.getAliasOrShellCommandContentFromParsingResult(parsing_process));
-                                
-                                // Store the preparsed variables so that they will be used if this shell command gets executed.
-                                this.plugin.cached_parsing_processes[this.getId()] = parsing_process;
                             } else {
                                 // Parsing failed, so use unparsed this.getAliasOrShellCommand().
                                 this.renameObsidianCommand(this.getAliasOrShellCommand());
-                                this.plugin.cached_parsing_processes[this.getId()] = undefined;
                             }
+                            this.plugin.cached_parsing_processes[this.getId()] = undefined;
                         });
                     } else {
                         // Parsing is disabled, so use unparsed this.getAliasOrShellCommand().
@@ -650,7 +651,7 @@ export class TShellCommand extends Cacheable {
      * @See ParsingProcess class for a description of the process.
      * @param sc_event Needed to get {{event_*}} variables parsed. Can be left out if working outside any SC_Event context, in which case {{event_*}} variables are inaccessible.
      */
-    public createParsingProcess(sc_event: SC_Event | null): ShellCommandParsingProcess {
+    public createParsingProcess(sc_event: SC_Event | null, forPreview = false): ShellCommandParsingProcess {
         const stdout_output_wrapper = this.getOutputWrapper("stdout"); // Can be null
         const stderr_output_wrapper = this.getOutputWrapper("stderr"); // Can be null
         return new ParsingProcess<shell_command_parsing_map>(
@@ -677,6 +678,7 @@ export class TShellCommand extends Cacheable {
                 'output_wrapper_stdout',
                 'output_wrapper_stderr',
             ],
+            forPreview,
         );
     }
 
@@ -806,22 +808,20 @@ export class TShellCommand extends Cacheable {
      * Returns a VariableMap containing Variables used in any of this TShellCommand's shell commands contents. Note that
      * variables used in Shell wrappers, preactions or output wrappers are not included.
      */
-    public getUsedCustomVariables() {
-        return this.cache("getUsedCustomVariables", () => {
-            // Gather parseable content.
-            const readVariablesFrom: string[] = [
-                ...Object.values(this.configuration.platform_specific_commands),
-                this.getAlias() ?? "",
-                this.configuration.input_contents.stdin ?? "",
-                    ...Object.values(this.configuration.variable_default_values).map((defaultValueConfiguration: InheritableVariableDefaultValueConfiguration) => defaultValueConfiguration.value),
-            ];
-    
-            return getUsedVariables(
-                this.plugin,
-                readVariablesFrom,
-                this.plugin.getCustomVariables(),
-            );
-        });
+    protected _getUsedCustomVariables() {
+        // Gather parseable content.
+        const readVariablesFrom: string[] = [
+            ...Object.values(this.configuration.platform_specific_commands),
+            this.getAlias() ?? "",
+            this.configuration.input_contents.stdin ?? "",
+                ...Object.values(this.configuration.variable_default_values).map((defaultValueConfiguration: InheritableVariableDefaultValueConfiguration) => defaultValueConfiguration.value),
+        ];
+
+        return getUsedVariables(
+            this.plugin,
+            readVariablesFrom,
+            this.plugin.getCustomVariables(),
+        );
     }
 
     /**

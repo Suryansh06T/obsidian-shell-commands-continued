@@ -69,9 +69,31 @@ export abstract class Variable {
          * is only used, if t_shell_command is given. Set to null, if no variable parsing is needed for default values.
          * */
         default_value_parser: ((content: string) => Promise<ParsingResult>) | null = null,
+
+        /**
+         * When true, a default value configured as "from-keyring" resolves to a placeholder instead of fetching the
+         * secret, so previews do not expose secrets. */
+        options?: {forPreview?: boolean},
     ): Promise<VariableValueResult> {
 
         return new Promise<VariableValueResult>((resolve) => {
+            // Validate required arguments. The regex intentionally allows missing arguments so we can give a clear error
+            // instead of silently leaving the variable unparsed in the shell command (issue #436).
+            const missingRequiredArguments = this.getParameterNames().filter(parameter_name => {
+                const parameter = this.getParameters()[parameter_name];
+                return parameter.required && !(parameter_name in variableArguments);
+            });
+            if (missingRequiredArguments.length > 0) {
+                resolve({
+                    value: null,
+                    error_messages: [
+                        this.getFullName() + ": Missing required argument" + (missingRequiredArguments.length > 1 ? "s" : "") + ": " + missingRequiredArguments.join(", ") + ". Usage: " + this.getUsageExample(),
+                    ],
+                    succeeded: false,
+                });
+                return;
+            }
+
             // Cast arguments (if any) to their correct data types
             const castedArguments = this.castArguments(variableArguments);
 
@@ -141,6 +163,60 @@ export abstract class Variable {
                                 });
                             }
                             break;
+                        case "from-keyring": {
+                            // Return a value from Obsidian's Keychain (SecretStorage, Obsidian 1.11.4+).
+                            if (!default_value_configuration) {
+                                throw new Error("Default value configuration is undefined.");
+                            }
+                            const secret_id = String(default_value_configuration.value ?? "").trim();
+                            if (secret_id === "") {
+                                return resolve({
+                                    value: null,
+                                    error_messages: ["No secret selected in Keychain for variable " + this.getFullName() + ". Choose a secret in the variable's default value settings."],
+                                    succeeded: false,
+                                });
+                            }
+                            if (options?.forPreview) {
+                                debugLog(debug_message_base + "Will use a placeholder for Keychain secret in preview.");
+                                return resolve({
+                                    value: "[Keychain secret]",
+                                    error_messages: [],
+                                    succeeded: true,
+                                });
+                            }
+                            const secret_storage = (this.app as unknown as {
+                                secretStorage?: {getSecret?: (secret_id: string) => unknown},
+                            }).secretStorage;
+                            if (!secret_storage || typeof secret_storage.getSecret !== "function") {
+                                return resolve({
+                                    value: null,
+                                    error_messages: ["Keychain (SecretStorage) is not available in this Obsidian version. Requires Obsidian 1.11.4 or later."],
+                                    succeeded: false,
+                                });
+                            }
+                            Promise.resolve(secret_storage.getSecret(secret_id)).then((secret: unknown) => {
+                                if (secret === null || secret === undefined) {
+                                    return resolve({
+                                        value: null,
+                                        error_messages: ["Secret '" + secret_id + "' was not found in Keychain."],
+                                        succeeded: false,
+                                    });
+                                }
+                                return resolve({
+                                    value: String(secret),
+                                    error_messages: [],
+                                    succeeded: true,
+                                });
+                            }).catch((secret_error: unknown) => {
+                                const message = secret_error instanceof Error ? secret_error.message : String(secret_error);
+                                return resolve({
+                                    value: null,
+                                    error_messages: ["Failed to read secret '" + secret_id + "' from Keychain: " + message],
+                                    succeeded: false,
+                                });
+                            });
+                            break;
+                        }
                         default:
                             throw new Error("Unrecognised default value type: " + default_value_type);
                     }
@@ -238,13 +314,9 @@ export abstract class Variable {
                 }
             }
 
-            // Add the subpattern to 'pattern'.
-            pattern += "(" + parameter_type_pattern + ")";
-            if (!parameter.required) {
-                // Make the parameter optional.
-                pattern += "?";
-            }
-
+            // Add the subpattern to 'pattern'. Always make it optional in the regex, even for required parameters, so
+            // missing arguments are still recognized as a variable and can be reported with a helpful error (#436).
+            pattern += "(" + parameter_type_pattern + ")?";
         }
         pattern += '\\}\\}';
         return pattern;
@@ -304,22 +376,26 @@ export abstract class Variable {
     }
 
     public getAutocompleteItems(): IAutocompleteItem[] {
-
-        // Check if the variable has at least one _mandatory_ parameter.
-        let parameter_indicator = "";
-        const parameter_names =
-            Object.getOwnPropertyNames(this.getParameters())
-                .filter(parameter_name => this.getParameters()[parameter_name].required === true) // Only include mandatory parameters
-        ;
-        if (parameter_names.length > 0) {
-            parameter_indicator = Variable.parameter_separator; // When the variable name ends with a parameter separator character, it indicates to a user that an argument should be supplied.
+        const parameter_names = this.getParameterNames();
+        const required_example_arguments: string[] = [];
+        for (const parameter_name of parameter_names) {
+            const parameter = this.getParameters()[parameter_name];
+            if (parameter.required) {
+                // Prefer a concrete option when there is only one valid choice, otherwise use the parameter name as a placeholder.
+                required_example_arguments.push(parameter.options?.length === 1 ? parameter.options[0] : parameter_name);
+            }
         }
+        const parameter_indicator = required_example_arguments.length > 0
+            ? Variable.parameter_separator + required_example_arguments.join(Variable.parameter_separator)
+            : "";
+        const parameter_help = this.getParametersHelpText();
+        const help_text = [this.help_text, this.getAvailabilityText(), parameter_help].filter(part => part.length > 0).join(" ");
 
         return [
             // Normal variable
             <IAutocompleteItem>{
                 value: "{{" + this.variable_name + parameter_indicator + "}}",
-                help_text: (this.help_text + " " + this.getAvailabilityText()).trim(), // .trim() removes " " if help_text or getAvailabilityText() is empty.
+                help_text: help_text,
                 group: "Variables",
                 type: "normal-variable",
                 documentationLink: this.getDocumentationLink(),
@@ -328,12 +404,44 @@ export abstract class Variable {
             // Unescaped version of the variable
             <IAutocompleteItem>{
                 value: "{{!" + this.variable_name + parameter_indicator + "}}",
-                help_text: (this.help_text + " " + this.getAvailabilityText()).trim(), // .trim() removes " " if help_text or getAvailabilityText() is empty.
+                help_text: help_text,
                 group: "Variables",
                 type: "unescaped-variable",
                 documentationLink: this.getDocumentationLink(),
             },
         ];
+    }
+
+    /**
+     * Returns a human-readable description of the variable's parameters for autocomplete and error messages.
+     */
+    public getParametersHelpText(): string {
+        const parameter_names = this.getParameterNames();
+        if (parameter_names.length === 0) {
+            return "";
+        }
+        const descriptions = parameter_names.map(parameter_name => {
+            const parameter = this.getParameters()[parameter_name];
+            const kind = parameter.options
+                ? parameter.options.join(" | ")
+                : (parameter.type ?? "string");
+            return `${Variable.parameter_separator}${parameter_name} (${parameter.required ? "required" : "optional"}, ${kind})`;
+        });
+        return "Parameters: " + descriptions.join("; ");
+    }
+
+    /**
+     * Returns an example usage string containing placeholders for the required parameters, used in error messages.
+     */
+    public getUsageExample(): string {
+        const required_arguments: string[] = [];
+        for (const parameter_name of this.getParameterNames()) {
+            const parameter = this.getParameters()[parameter_name];
+            if (parameter.required) {
+                required_arguments.push(parameter.options?.length === 1 ? parameter.options[0] : parameter_name);
+            }
+        }
+        return this.getFullName(false, required_arguments);
     }
 
     public getHelpName() {
@@ -507,7 +615,7 @@ export interface VariableValueResult {
  */
 export class VariableError extends Error {}
 
-export type VariableDefaultValueType = "show-errors" | "cancel-silently" | "value";
+export type VariableDefaultValueType = "show-errors" | "cancel-silently" | "value" | "from-keyring";
 
 export type VariableDefaultValueTypeWithInherit = VariableDefaultValueType | "inherit";
 

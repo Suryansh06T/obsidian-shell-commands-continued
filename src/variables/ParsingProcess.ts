@@ -69,6 +69,11 @@ export class ParsingProcess<ParsingMap extends {[key: string]: string}> {
          * This is a list of 'content keys'.
          */
         private avoid_escaping: (keyof ParsingMap)[] = [],
+
+        /**
+         * When true, Keychain-backed default values resolve to placeholders instead of the real secrets.
+         */
+        private forPreview = false,
     ) {
         debugLog("Parsing process: Count variable sets: " + this.variable_sets.length);
     }
@@ -128,6 +133,9 @@ export class ParsingProcess<ParsingMap extends {[key: string]: string}> {
                 this.t_shell_command,
                 this.sc_event,
                 current_variables,
+                null,
+                null,
+                this.forPreview,
             );
 
             // Check if the parsing succeeded or failed.

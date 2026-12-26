@@ -19,13 +19,11 @@
 
 import {Variable} from "./Variable";
 import {
+    ActiveTextView,
     getEditor,
     getView,
 } from "../Common";
-import {
-    Editor,
-    MarkdownView,
-} from "obsidian";
+import {Editor} from "obsidian";
 import {debugLog} from "../Debug";
 
 export abstract class EditorVariable extends Variable {
@@ -45,7 +43,7 @@ export abstract class EditorVariable extends Variable {
      * Can be made protected if needed to be accessed by subclasses.
      * @private
      */
-    private getViewOrThrow(): MarkdownView {
+    private getViewOrThrow(): ActiveTextView {
         const view = getView(this.app);
         if (null === view) {
             // No view.
@@ -55,7 +53,12 @@ export abstract class EditorVariable extends Variable {
     }
 
     protected requireViewModeSource(): void {
-        const view: MarkdownView = this.getViewOrThrow();
+        const view: ActiveTextView = this.getViewOrThrow();
+        if (typeof view.getMode !== "function") {
+            // Non-markdown TextFileView (e.g. a community plugin's editor view). There is no separate preview mode
+            // exposed by the Obsidian API, so assume it has an editor.
+            return;
+        }
         const view_mode = view.getMode(); // "preview" or "source" ("live" was removed from Obsidian API in 0.13.8 on 2021-12-10).
 
         switch (view_mode) {
@@ -75,6 +78,6 @@ export abstract class EditorVariable extends Variable {
     }
 
     public getAvailabilityText(): string {
-        return "<strong>Only available</strong> when a note pane is open, not in graph view, nor when viewing non-text files.";
+        return "<strong>Only available</strong> when a text editor pane is open (Markdown or a supported text file type), not in graph view or non-text views.";
     }
 }

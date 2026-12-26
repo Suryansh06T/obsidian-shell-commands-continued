@@ -267,6 +267,17 @@ export class ShellCommandExecutor {
                         // noinspection ExceptionCaughtLocallyJS: The exception is caught locally below, but it's ok because it's then rethrown as the error message does not match '/spawn\s+ENAMETOOLONG/i'.
                         throw new Error("Shell command execution process does not have a standard input stream (stdin).");
                     }
+                    // Attach the error handler before writing: if the process exits or closes stdin before all content is
+                    // written, Node emits an EPIPE error on the stdin stream. Without a listener this becomes an uncaught
+                    // exception (issue #434). EPIPE is harmless in this situation, so only report other errors.
+                    child_process.stdin.on("error", (error: NodeJS.ErrnoException) => {
+                        if (error.code === "EPIPE") {
+                            debugLog("Stdin stream was closed before all stdin content could be written (EPIPE). This is harmless.");
+                            return;
+                        }
+                        debugLog("Failed to write content to shell command's stdin: " + error.message);
+                        this.plugin.newError("Failed to write content to shell command's stdin: " + error.message);
+                    });
                     child_process.stdin.write(shell_command_parsing_result.stdinContent);
                     child_process.stdin.end();
                 } else {

@@ -211,6 +211,7 @@ export class PromptModal extends SC_Modal {
                                 // No modifications.
                                 return useValue;
                             },
+                            true, /* Do not resolve Keychain secrets in previews. */
                         );
                         if (parsing_result.succeeded) {
                             shell_command_preview_text_final = parsing_result.parsed_content as string;

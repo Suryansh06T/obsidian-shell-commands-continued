@@ -43,6 +43,7 @@ import {Variable_NoteContent} from "./Variable_NoteContent";
 import {Variable_ObsidianAPIVersion} from "./Variable_ObsidianAPIVersion";
 import {Variable_OperatingSystem} from "./Variable_OperatingSystem";
 import {Variable_Passthrough} from "./Variable_Passthrough";
+import {Variable_PdfPageNumber} from "./Variable_PdfPageNumber";
 import {Variable_Selection} from "./Variable_Selection";
 import {Variable_ShellCommandsPluginVersion} from "./Variable_ShellCommandsPluginVersion";
 import {Variable_Tags} from "./Variable_Tags";
@@ -107,6 +108,7 @@ export function loadVariables(plugin: SC_Plugin): VariableSet {
         new Variable_NoteContent(plugin),
         new Variable_ObsidianAPIVersion(plugin),
         // Variable_Output is not loaded here, because it's only used in OutputWrappers.
+        new Variable_PdfPageNumber(plugin),
         new Variable_Selection(plugin),
         new Variable_ShellCommandsPluginVersion(plugin),
         new Variable_Tags(plugin),

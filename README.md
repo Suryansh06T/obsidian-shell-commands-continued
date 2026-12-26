@@ -2,11 +2,15 @@
 
 # Shell commands plugin for Obsidian
 
+> **Maintained fork (v1.0.0+):** The original repository by Taitava has been inactive since January 2025. This fork is maintained by [Suryansh06T](https://github.com/Suryansh06T) and brings Obsidian 1.16 compatibility fixes and the accumulated community fixes/features to Shell commands. Releases are available at [GitHub Releases](https://github.com/Suryansh06T/obsidian-shellcommands/releases).
+>
+> **Install this maintained version:** use [BRAT](https://github.com/TfTHacker/obsidian42-brat) and add `Suryansh06T/obsidian-shellcommands`, or manually copy `main.js`, `manifest.json`, and `styles.css` from the latest release into your vault's plugin folder. Existing settings/data are compatible.
+
 This plugin lets you define shell/terminal commands in settings and run them quickly via Obsidian's command palette, or via hotkeys. Use note related variables as part of the commands, and insert output back to your notes, if you wish. This is a Swiss army knife when it comes to accessing external applications from Obsidian, and you are the one who defines its tools.
 
 You can customise your commands with built-in variables that can provide the current file title/name/path, current file's parent folder name/path, and date/time stamp with a custom format.
 
-[A changelog is available in a separate file.](https://github.com/Taitava/obsidian-shellcommands/blob/main/CHANGELOG.md)
+[A changelog is available in a separate file.](CHANGELOG.md)
 
 **WARNING:** Be careful with system commands! Only use commands that you know and trust. If you are copying and pasting commands from the internet or from files written by other people, you need to understand precisely what those commands do! Otherwise, you might lose your files, or screw up your system!
 
@@ -14,7 +18,7 @@ Linux: **[If you have installed Obsidian using Flatpak, shell commands are execu
 
 **The plugin is still in its early development stage.** Use at your own risk, and note that when you upgrade the plugin, things may break.
 
-**This plugin doesn't come with any kind of warranty in case it does something bad to your files!** If you know programming, [check the source code in GitHub](https://github.com/Taitava/obsidian-shellcommands) so you know how it executes commands.
+**This plugin doesn't come with any kind of warranty in case it does something bad to your files!** If you know programming, [check the source code in GitHub](https://github.com/Suryansh06T/obsidian-shellcommands) so you know how it executes commands.
 
 ## Main issues
 - **Windows & PowerShell: Non-English characters can be corrupted in output**. Input _might_ work ok. Read more: [discussion #157](https://github.com/Taitava/obsidian-shellcommands/discussions/157). Linux and Mac users should not have this issue.
@@ -48,6 +52,20 @@ Note that special characters (= anything else than letters, numbers and undersco
 **Without escaping**, if you would have a command and a quoted string parameter like `mycommand {{clipboard}}`, it might break if your clipboard content contains `>` characters, because those would be inserted into the command as-is. Your command might end up looking like this: `mycommand Text pasted from clipboard that contains a > character.` The `>` character would redirect output to a file and might overwrite an important file. That's why escaping is in place, making the aforementioned command look like this: `mycommand\ Text\ pasted\ from\ clipboard\ that\ contains\ a\ \>\ character\.` (when the shell is Bash). Your shell then parses the escaped special characters and uses them as literal letters, not as special characters.
 
 If you want to avoid escaping special characters in variable values, you can use `{{!variable}}` syntax, meaning that you can add an exclamation mark `!` in the front of a variable's name. Note that this can be dangerous, and you need to understand very well what you are doing if you use this kind of raw, unescaped variable values! In most situations, you should be able to use escaped variables really well.
+
+## Executing a shell command from links (Templater, Dataview, markdown)
+
+In Settings -> Shell commands, click the link icon on a shell command while holding `Ctrl`/`Cmd` to copy a markdown link such as:
+
+```markdown
+[Status of PDF](obsidian://shell-commands/?vault=VaultName&execute=COMMAND_ID)
+```
+
+Paste that link into a note and click it to execute the command.
+
+- **Dataview**: `dv.paragraph("[Status of PDF](obsidian://shell-commands/?vault=VaultName&execute=COMMAND_ID)")` renders clickable links. In a `dataviewjs` block you can also run it directly with `app.commands.executeCommandById("obsidian-shellcommands:shell-command-COMMAND_ID")`.
+- **Templater**: either insert the markdown link into the note with `tR += "[Status of PDF](obsidian://shell-commands/?vault=VaultName&execute=COMMAND_ID)"`, or execute the Obsidian command directly with `<%* await app.commands.executeCommandById("obsidian-shellcommands:shell-command-COMMAND_ID") %>`.
+- For the direct command-palette approach, the command ID is the shell command's internal ID shown in its General settings. Custom variable values can be appended to a URI as `&variable_name=value`.
 
 ## Benefits from other plugins
 Not a single plugin can be great just by itself. And not a single plugin suits every situation. Here I'm collecting a list of plugins that can be good companions or good alternatives to *Shell commands*.
@@ -121,7 +139,7 @@ Ideas, feedback, pull requests etc. are all welcome! :)
 
 ## Author
 
-For all authors, see [AUTHORS.md](https://github.com/Taitava/obsidian-shellcommands/blob/main/AUTHORS.md).
+For all authors, see [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/AUTHORS.md).
 
 ### Developer
 Jarkko Linnanvirta
@@ -146,7 +164,7 @@ This project is free open source software and receives no funding. I want to tha
 
 ## Copyright
 
-Copyright (C) 2021 - 2025 Jarkko Linnanvirta (see other authors in [AUTHORS.md](https://github.com/Taitava/obsidian-shellcommands/blob/main/AUTHORS.md)).
+Copyright (C) 2021 - 2025 Jarkko Linnanvirta (see other authors in [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/AUTHORS.md)).
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
