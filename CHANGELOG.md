@@ -34,6 +34,7 @@ First maintained-fork release of **Shell Commands Continued** (plugin ID `shell-
  - Split `Common.ts` into `src/common/commonIndependent.ts`, `commonPlatform.ts`, `commonFileSystem.ts`, `commonObsidian.ts`, and `commonOthers.ts`; `Common.ts` remains as a re-export barrel for backwards compatibility (#401).
  - Shell commands now use the Model/Instance system: added `ShellCommandModel` and made `TShellCommand` an `Instance`, while preserving the existing `TShellCommand` API (#361).
  - Added `npm test` bundle/load smoke tests and common utility tests.
+ - Opened the public fork approval / 30-day notice with the original author for Obsidian Community directory listing: [Taitava/obsidian-shellcommands#492](https://github.com/Taitava/obsidian-shellcommands/issues/492).
  - Settings version bumped to 1.0.0.
 
 ### Fixed

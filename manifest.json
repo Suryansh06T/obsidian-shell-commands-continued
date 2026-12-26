@@ -3,9 +3,8 @@
     "name": "Shell Commands Continued",
     "version": "1.0.0",
     "minAppVersion": "1.4.0",
-    "description": "Maintained continuation of the Shell commands plugin for Obsidian. Execute system commands via hotkeys or command palette, with events and URI links.",
+    "description": "Execute system commands via hotkeys, command palette, events, or URI links. Maintained continuation of the Shell commands plugin.",
     "author": "Jarkko Linnanvirta and contributors",
     "authorUrl": "https://github.com/Suryansh06T/obsidian-shell-commands-continued",
-    "fundingUrl": "https://publish.obsidian.md/shellcommands/Donate",
     "isDesktopOnly": true
 }

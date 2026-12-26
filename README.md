@@ -69,6 +69,11 @@ Paste that link into a note and click it to execute the command.
 - **Templater**: either insert the markdown link into the note with `tR += "[Status of PDF](obsidian://shell-commands/?vault=VaultName&execute=COMMAND_ID)"`, or execute the Obsidian command directly with `<%* await app.commands.executeCommandById("obsidian-shellcommands:shell-command-COMMAND_ID") %>`.
 - For the direct command-palette approach, the command ID is the shell command's internal ID shown in its General settings. Custom variable values can be appended to a URI as `&variable_name=value`.
 
+
+## Community directory status
+
+This project is a maintained fork of [Shell commands](https://github.com/Taitava/obsidian-shellcommands), last updated upstream in January 2025. It is not yet listed in the official Obsidian Community directory. Under the Obsidian developer policy for forks, a public approval request / 30-day notice was opened with the original author on 2026-12-26: [Taitava/obsidian-shellcommands#492](https://github.com/Taitava/obsidian-shellcommands/issues/492). The submission can proceed after that notice period if no approval or objection is received, or earlier if the original author explicitly approves.
+
 ## Benefits from other plugins
 Not a single plugin can be great just by itself. And not a single plugin suits every situation. Here I'm collecting a list of plugins that can be good companions or good alternatives to *Shell commands*.
 
