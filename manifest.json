@@ -1,11 +1,11 @@
 {
-    "id": "obsidian-shellcommands",
-    "name": "Shell commands",
+    "id": "shell-commands-continued",
+    "name": "Shell Commands Continued",
     "version": "1.0.0",
     "minAppVersion": "1.4.0",
-    "description": "Execute system commands via hotkeys or command palette in Obsidian (https://obsidian.md). Supports automated events and execution via URI links. Maintained fork of Shell commands.",
+    "description": "Maintained continuation of the Shell commands plugin for Obsidian. Execute system commands via hotkeys or command palette, with events and URI links.",
     "author": "Jarkko Linnanvirta and contributors",
-    "authorUrl": "https://github.com/Suryansh06T/obsidian-shellcommands",
+    "authorUrl": "https://github.com/Suryansh06T/obsidian-shell-commands-continued",
     "fundingUrl": "https://publish.obsidian.md/shellcommands/Donate",
     "isDesktopOnly": true
 }

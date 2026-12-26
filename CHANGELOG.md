@@ -17,7 +17,7 @@ Mind the order!
 
 ## [1.0.0] - 2026-12-26
 
-First maintained-fork release by [Suryansh06T](https://github.com/Suryansh06T). Existing settings data is compatible with 0.23.0. The deprecated `commands` settings field support (from versions < 0.1.1) has been removed as planned for 1.0.0.
+First maintained-fork release of **Shell Commands Continued** (plugin ID `shell-commands-continued`) by [Suryansh06T](https://github.com/Suryansh06T). Existing settings data is compatible with 0.23.0; copy `data.json` to the new plugin folder when migrating from the original plugin ID `obsidian-shellcommands`. The deprecated `commands` settings field support (from versions < 0.1.1) has been removed as planned for 1.0.0.
 
 ### Added
  - `{{pdf_page_number}}` variable for the current page of an active PDF file (#464, PR #465 by Zevan770).

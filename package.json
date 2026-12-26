@@ -1,5 +1,5 @@
 {
-  "name": "obsidian-shellcommands",
+  "name": "obsidian-shell-commands-continued",
   "version": "1.0.0",
   "description": "Execute system commands via hotkeys or command palette in Obsidian (https://obsidian.md). Some automated events are also supported, and execution via URI links.",
   "main": "main.js",

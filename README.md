@@ -1,10 +1,12 @@
 <div style="margin-top: -20px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;⏫ Remember to enable! <!-- Meant for Obsidian community plugin list view. --></div>
 
-# Shell commands plugin for Obsidian
+# Shell Commands Continued for Obsidian
 
-> **Maintained fork (v1.0.0+):** The original repository by Taitava has been inactive since January 2025. This fork is maintained by [Suryansh06T](https://github.com/Suryansh06T) and brings Obsidian 1.16 compatibility fixes and the accumulated community fixes/features to Shell commands. Releases are available at [GitHub Releases](https://github.com/Suryansh06T/obsidian-shellcommands/releases).
+> **Shell Commands Continued (v1.0.0+):** The original repository by Taitava has been inactive since January 2025. This maintained continuation is managed by [Suryansh06T](https://github.com/Suryansh06T) and brings Obsidian 1.13–1.16+ compatibility fixes and accumulated community fixes/features to Shell commands. Releases are available at [GitHub Releases](https://github.com/Suryansh06T/obsidian-shell-commands-continued/releases).
 >
-> **Install this maintained version:** use [BRAT](https://github.com/TfTHacker/obsidian42-brat) and add `Suryansh06T/obsidian-shellcommands`, or manually copy `main.js`, `manifest.json`, and `styles.css` from the latest release into your vault's plugin folder. Existing settings/data are compatible.
+> **Install this maintained version:** use [BRAT](https://github.com/TfTHacker/obsidian42-brat) and add `Suryansh06T/obsidian-shell-commands-continued`, or manually copy `main.js`, `manifest.json`, and `styles.css` from the latest release into your vault's plugin folder. The plugin ID is `shell-commands-continued`.
+>
+> **Migrating from the original Shell commands plugin:** copy `data.json` from your vault's old plugin folder (for example `.obsidian/plugins/obsidian-shellcommands/data.json`) to the new folder (for example `.obsidian/plugins/shell-commands-continued/data.json`). Your commands, prompts and variables remain compatible.
 
 This plugin lets you define shell/terminal commands in settings and run them quickly via Obsidian's command palette, or via hotkeys. Use note related variables as part of the commands, and insert output back to your notes, if you wish. This is a Swiss army knife when it comes to accessing external applications from Obsidian, and you are the one who defines its tools.
 
@@ -18,7 +20,7 @@ Linux: **[If you have installed Obsidian using Flatpak, shell commands are execu
 
 **The plugin is still in its early development stage.** Use at your own risk, and note that when you upgrade the plugin, things may break.
 
-**This plugin doesn't come with any kind of warranty in case it does something bad to your files!** If you know programming, [check the source code in GitHub](https://github.com/Suryansh06T/obsidian-shellcommands) so you know how it executes commands.
+**This plugin doesn't come with any kind of warranty in case it does something bad to your files!** If you know programming, [check the source code in GitHub](https://github.com/Suryansh06T/obsidian-shell-commands-continued) so you know how it executes commands.
 
 ## Main issues
 - **Windows & PowerShell: Non-English characters can be corrupted in output**. Input _might_ work ok. Read more: [discussion #157](https://github.com/Taitava/obsidian-shellcommands/discussions/157). Linux and Mac users should not have this issue.
@@ -139,7 +141,7 @@ Ideas, feedback, pull requests etc. are all welcome! :)
 
 ## Author
 
-For all authors, see [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/AUTHORS.md).
+For all authors, see [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shell-commands-continued/blob/main/AUTHORS.md).
 
 ### Developer
 Jarkko Linnanvirta
@@ -164,7 +166,7 @@ This project is free open source software and receives no funding. I want to tha
 
 ## Copyright
 
-Copyright (C) 2021 - 2025 Jarkko Linnanvirta (see other authors in [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/AUTHORS.md)).
+Copyright (C) 2021 - 2025 Jarkko Linnanvirta (see other authors in [AUTHORS.md](https://github.com/Suryansh06T/obsidian-shell-commands-continued/blob/main/AUTHORS.md)).
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

@@ -55,7 +55,7 @@ export const Documentation = {
 };
 
 export const GitHub = {
-    repository: "https://github.com/Suryansh06T/obsidian-shellcommands",
-    changelog: "https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/CHANGELOG.md",
-    license: "https://github.com/Suryansh06T/obsidian-shellcommands/blob/main/LICENSE",
+    repository: "https://github.com/Suryansh06T/obsidian-shell-commands-continued",
+    changelog: "https://github.com/Suryansh06T/obsidian-shell-commands-continued/blob/main/CHANGELOG.md",
+    license: "https://github.com/Suryansh06T/obsidian-shell-commands-continued/blob/main/LICENSE",
 };
